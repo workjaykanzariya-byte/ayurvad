@@ -1,0 +1,325 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  phone         String         @unique
+  name          String
+  passwordHash  String
+  loyaltyPoints Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  addresses     Address[]
+  reviews       Review[]
+  orders        Order[]
+  wishlist      WishlistItem[]
+  consultations Consultation[]
+}
+
+model Address {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipientName String
+  phone         String
+  street        String
+  city          String
+  state         String
+  postalCode    String
+  country       String   @default("India")
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Admin {
+  id           Int        @id @default(autoincrement())
+  username     String     @unique
+  email        String     @unique
+  passwordHash String
+  role         String     // "SUPER_ADMIN", "ORDER_MANAGER", "INVENTORY_MANAGER", "CONTENT_EDITOR", "SUPPORT_AGENT"
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+}
+
+model Category {
+  id                  Int       @id @default(autoincrement())
+  name                String
+  slug                String    @unique
+  description         String?
+  image               String?
+  type                String    // "CONDITION" or "FORMULATION"
+  parentId            Int?
+  parent              Category? @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children            Category[] @relation("CategoryHierarchy")
+  products            Product[] @relation("ProductCategories")
+  formulationProducts Product[] @relation("FormulationCategory")
+}
+
+model Product {
+  id                            Int              @id @default(autoincrement())
+  name                          String
+  slug                          String           @unique
+  shortDescription              String
+  longDescription               String
+  benefitTags                   String           // JSON string: e.g. ["Immunity", "Hair Care"]
+  brand                         String           @default("Ayurvade")
+  isClassical                   Boolean          @default(false)
+  classicalReferenceText        String?
+  composition                   String           // JSON string: key ingredients list
+  indications                   String           // JSON string list of indications
+  dosageInstructions            String
+  routeOfAdministration         String           @default("Oral")
+  contraindicationsPrecautions  String?
+  storageInstructions           String?
+  shelfLifeMonths               Int              @default(36)
+  mrp                           Float            // Reference price for variants
+  salePrice                     Float            // Reference sale price
+  taxClass                      String           @default("GST_12") // e.g. GST_5, GST_12, GST_18
+  sku                           String           @unique
+  hsnCode                       String?
+  stockQuantity                 Int              @default(0)
+  lowStockThreshold             Int              @default(10)
+  images                        String           // JSON string: array of image file paths
+  videoUrl                      String?
+  isBestSeller                  Boolean          @default(false)
+  isNewLaunch                   Boolean          @default(false)
+  isFeatured                    Boolean          @default(false)
+  isActive                      Boolean          @default(true)
+  avgRating                     Float            @default(0.0)
+  reviewCount                   Int              @default(0)
+  manufacturerDetails           String
+  licenseNumber                 String?
+  gmpCertified                  Boolean          @default(true)
+  metaTitle                     String?
+  metaDescription               String?
+  createdAt                     DateTime         @default(now())
+  updatedAt                     DateTime         @updatedAt
+  formulationCategoryId         Int?
+  formulationCategory           Category?        @relation("FormulationCategory", fields: [formulationCategoryId], references: [id])
+  conditionCategories           Category[]       @relation("ProductCategories")
+  variants                      ProductVariant[]
+  reviews                       Review[]
+}
+
+model ProductVariant {
+  id            Int         @id @default(autoincrement())
+  productId     Int
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantName   String      // e.g. "100ml", "60 Tablets"
+  sku           String      @unique
+  mrp           Float
+  salePrice     Float
+  stockQuantity Int         @default(0)
+  weightGrams   Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  orderItems    OrderItem[]
+}
+
+model Combo {
+  id               Int      @id @default(autoincrement())
+  name             String
+  slug             String   @unique
+  description      String
+  images           String   // JSON string list of images
+  includedProducts String   // JSON string list: [{ variantId: 1, quantity: 2 }]
+  comboMrp         Float
+  comboSalePrice   Float
+  savingsAmount    Float
+  isActive         Boolean  @default(true)
+  benefitTags      String   // JSON string list of tags
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Doctor {
+  id                Int            @id @default(autoincrement())
+  name              String
+  photo             String
+  degrees           String
+  yearsOfExperience Int
+  languages         String         // JSON string array e.g., ["English", "Hindi"]
+  specializations   String         // JSON string array e.g., ["Immunity", "Panchakarma"]
+  bio               String
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  blogs             Blog[]
+  consultations     Consultation[]
+}
+
+model Testimonial {
+  id               Int      @id @default(autoincrement())
+  customerName     String
+  location         String
+  quote            String
+  rating           Int      @default(5)
+  photo            String?
+  moderationStatus String   @default("PENDING") // "PENDING", "APPROVED", "REJECTED"
+  productId        Int?
+  createdAt        DateTime @default(now())
+}
+
+model Blog {
+  id                 Int       @id @default(autoincrement())
+  title              String
+  slug               String    @unique
+  category           String
+  authorDoctorId     Int?
+  authorDoctor       Doctor?   @relation(fields: [authorDoctorId], references: [id])
+  coverImage         String
+  richContent        String
+  relatedProductIds  String?   // JSON string array e.g. [1, 2]
+  metaTitle          String?
+  metaDescription    String?
+  isPublished        Boolean   @default(false)
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model Promotion {
+  id                   Int       @id @default(autoincrement())
+  name                 String
+  type                 String    // "PERCENTAGE", "FLAT", "FREE_GIFT"
+  code                 String    @unique
+  discountValue        Float     @default(0.0)
+  minCartValue         Float     @default(0.0)
+  freeProductVariantId Int?
+  freeProductQty       Int       @default(0)
+  maxDiscount          Float?
+  isActive             Boolean   @default(true)
+  expiryDate           DateTime?
+  bannerImage          String?
+  displayLocation      String    @default("HERO") // "HERO", "STRIP", "POPUP"
+  createdAt            DateTime  @default(now())
+}
+
+model Order {
+  id              Int                  @id @default(autoincrement())
+  userId          Int?
+  user            User?                @relation(fields: [userId], references: [id])
+  guestEmail      String?
+  guestPhone      String?
+  guestName       String?
+  subtotal        Float
+  taxAmount       Float
+  shippingAmount  Float
+  discountAmount  Float
+  totalAmount     Float
+  couponCode      String?
+  status          String               @default("PENDING") // "PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"
+  paymentMethod   String               // "STRIPE", "RAZORPAY", "COD"
+  paymentStatus   String               @default("PENDING") // "PENDING", "COMPLETED", "FAILED", "REFUNDED"
+  paymentId       String?              // Transaction ID from gateway
+  shippingAddress String               @db.Text
+  billingAddress  String               @db.Text
+  invoiceUrl      String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  items           OrderItem[]
+  timeline        OrderStatusHistory[]
+}
+
+model OrderItem {
+  id               Int             @id @default(autoincrement())
+  orderId          Int
+  order            Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productVariantId Int?
+  productVariant   ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+  productName      String
+  variantName      String
+  price            Float
+  quantity         Int
+  taxPercentage    Float
+  total            Float
+}
+
+model OrderStatusHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  comments  String?
+  updatedBy String   // "SYSTEM", "CUSTOMER", or Admin/Staff email
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id                Int      @id @default(autoincrement())
+  productId         Int
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId            Int?
+  user              User?    @relation(fields: [userId], references: [id])
+  userName          String
+  rating            Int
+  comment           String
+  isVerifiedPurchase Boolean  @default(false)
+  isApproved        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+}
+
+model WishlistItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId Int
+  createdAt DateTime @default(now())
+}
+
+model Branch {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String
+  city      String
+  contact   String
+  mapLink   String?
+  services  String   // JSON string array of services
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Consultation {
+  id            Int      @id @default(autoincrement())
+  doctorId      Int
+  doctor        Doctor   @relation(fields: [doctorId], references: [id])
+  userId        Int?
+  user          User?    @relation(fields: [userId], references: [id])
+  customerName  String
+  customerEmail String
+  customerPhone String
+  date          String   // YYYY-MM-DD
+  timeSlot      String   // HH:MM
+  notes         String?
+  status        String   @default("BOOKED") // "BOOKED", "COMPLETED", "CANCELLED"
+  createdAt     DateTime @default(now())
+}
+
+model NotificationLog {
+  id        Int      @id @default(autoincrement())
+  type      String   // "EMAIL", "SMS"
+  recipient String
+  subject   String?
+  content   String
+  status    String   // "SENT", "FAILED"
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id           Int      @id @default(autoincrement())
+  adminId      Int?
+  admin        Admin?   @relation(fields: [adminId], references: [id])
+  action       String   // "CREATE_PRODUCT", "UPDATE_ORDER", etc.
+  targetEntity String   // "Product", "Order", etc.
+  targetId     Int?
+  details      String?  // JSON string
+  createdAt    DateTime @default(now())
+}

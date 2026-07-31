@@ -1,0 +1,16 @@
+{
+  "name": "ayurvedic-ecommerce-platform",
+  "version": "1.0.0",
+  "description": "Complete Ayurvedic E-Commerce Platform + Admin Panel + Express Backend",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix storefront && npm install --prefix admin-panel",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:storefront": "npm run dev --prefix storefront",
+    "dev:admin": "npm run dev --prefix admin-panel",
+    "dev": "npx concurrently \"npm run dev:backend\" \"npm run dev:storefront\" \"npm run dev:admin\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
