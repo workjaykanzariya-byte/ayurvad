@@ -180,7 +180,7 @@ export default function Blogs() {
 
               <div className="p-4 border-t border-border flex items-center justify-between text-[10px] text-text-muted font-semibold bg-bg">
                 <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {new Date(blog.createdAt).toLocaleDateString()}</span>
-                <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> 6 min read</span>
+                <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> 6 min read .</span>
               </div>
             </Link>
           ))}
