@@ -111,7 +111,12 @@ export default function ProductsManager() {
       }
       setUploadedImages(prev => [...prev, ...urls]);
     } catch (err) {
-      alert('Image upload failed: ' + (err.response?.data?.message || err.message));
+      if (err.response?.status === 401) {
+        // Session expired — interceptor will redirect to login
+        return;
+      }
+      const msg = err.response?.data?.message || err.message || 'Unknown error';
+      alert('Image upload failed: ' + msg + '\n\nTip: Make sure the backend server is running at port 5000.');
     } finally {
       setUploadingImages(false);
     }
